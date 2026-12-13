@@ -49,12 +49,10 @@ class PmsRepository {
   private db: PmsDatabaseSnapshot | null = null;
   private initPromise: Promise<PmsDatabaseSnapshot> | null = null;
   private txChain: Promise<unknown> = Promise.resolve();
-  private readonly storePath = path.resolve(
-    process.cwd(),
-    'server',
-    'data',
-    'chola-grand-pms-v2.json'
-  );
+  private readonly storePath =
+    process.env.VERCEL === '1'
+      ? path.join('/tmp', 'chola-grand-pms-v2.json')
+      : path.resolve(process.cwd(), 'server', 'data', 'chola-grand-pms-v2.json');
 
   private async ensureLoaded(): Promise<PmsDatabaseSnapshot> {
     if (this.db) return this.db;

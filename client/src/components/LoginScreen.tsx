@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Building2, KeyRound, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { api } from '../lib/api';
+import lobbyHeroImg from '../assets/images/chola_grand_lobby.jpg';
 import type { AuthUser, UserRole } from '../types/pms';
 import { Button, Input, Label } from './ui/primitives';
 
@@ -84,7 +85,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps) {
       <div className="relative hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between overflow-hidden bg-slate-900 text-white">
         {!imageError ? (
           <img
-            src="/src/assets/images/chola_grand_lobby_1797150805665.jpg"
+            src={lobbyHeroImg}
             alt="Chola Grand Residency luxury Chettinad teakwood and limestone lobby on Anna Salai, Chennai"
             referrerPolicy="no-referrer"
             onError={() => setImageError(true)}
