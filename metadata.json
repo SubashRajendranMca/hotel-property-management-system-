@@ -1,0 +1,6 @@
+{
+  "name": "Vespera PMS",
+  "description": "Full-stack Hotel & Hospitality Property Management System with interactive 14-day Tape Chart, dynamic weekend pricing, housekeeping board, split guest/corporate folios, and role-based JWT authentication.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

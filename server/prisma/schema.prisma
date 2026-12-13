@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  MANAGER
+  FRONT_DESK
+  HOUSEKEEPING
+}
+
+enum HousekeepingStatus {
+  DIRTY
+  CLEAN
+  INSPECTED
+}
+
+enum IdProofType {
+  AADHAAR
+  PASSPORT
+  DRIVING_LICENSE
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum FolioType {
+  PRIMARY_GUEST
+  CORPORATE_MASTER
+}
+
+enum FolioItemCategory {
+  ROOM_CHARGE
+  CGST
+  SGST
+  MINIBAR
+  SOUTH_INDIAN_DINING
+  PAYMENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(FRONT_DESK)
+  createdAt    DateTime @default(now())
+
+  @@map("users")
+}
+
+model RoomType {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  baseRate     Decimal       @db.Decimal(10, 2)
+  maxOccupancy Int
+  amenities    String[]
+  rooms        Room[]
+  pricingRules PricingRule[]
+
+  @@map("room_types")
+}
+
+model Room {
+  id           String             @id @default(cuid())
+  roomNumber   String             @unique
+  floor        Int
+  roomTypeId   String
+  hkStatus     HousekeepingStatus @default(INSPECTED)
+  isActive     Boolean            @default(true)
+
+  roomType     RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([floor])
+  @@index([roomTypeId])
+  @@map("rooms")
+}
+
+model PricingRule {
+  id         String    @id @default(cuid())
+  name       String
+  roomTypeId String?
+  startDate  DateTime
+  endDate    DateTime
+  dayOfWeek  Int[]
+  multiplier Decimal   @db.Decimal(5, 2)
+
+  roomType   RoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+
+  @@index([startDate, endDate])
+  @@index([roomTypeId])
+  @@map("pricing_rules")
+}
+
+model Guest {
+  id           String        @id @default(cuid())
+  fullName     String
+  email        String        @unique
+  phone        String
+  companyName  String?
+  gstin        String?
+  idProofType  IdProofType   @default(AADHAAR)
+  idNumber     String
+  reservations Reservation[]
+
+  @@map("guests")
+}
+
+model Reservation {
+  id               String            @id @default(cuid())
+  guestId          String
+  roomId           String
+  checkIn          DateTime
+  checkOut         DateTime
+  status           ReservationStatus @default(CONFIRMED)
+  totalAmount      Decimal           @db.Decimal(10, 2)
+  nightlyBreakdown Json
+  createdAt        DateTime          @default(now())
+
+  guest            Guest             @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  room             Room              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  folios           Folio[]
+
+  @@index([roomId, checkIn, checkOut])
+  @@index([guestId])
+  @@index([status])
+  @@map("reservations")
+}
+
+model Folio {
+  id            String      @id @default(cuid())
+  reservationId String
+  folioType     FolioType   @default(PRIMARY_GUEST)
+  balance       Decimal     @db.Decimal(10, 2) @default(0.00)
+
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  items         FolioItem[]
+
+  @@unique([reservationId, folioType])
+  @@index([reservationId])
+  @@map("folios")
+}
+
+model FolioItem {
+  id          String            @id @default(cuid())
+  folioId     String
+  description String
+  category    FolioItemCategory
+  amount      Decimal           @db.Decimal(10, 2)
+  postedAt    DateTime          @default(now())
+
+  folio       Folio             @relation(fields: [folioId], references: [id], onDelete: Cascade)
+
+  @@index([folioId])
+  @@map("folio_items")
+}
