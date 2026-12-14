@@ -10,6 +10,7 @@ import {
   toIsoDateKey,
   toPaise,
 } from './pricing.ts';
+import { PrismaPmsRepository } from './prismaRepository.ts';
 import { buildInitialSeedData } from './seedData.ts';
 import type {
   CategoryPerformance,
@@ -928,4 +929,23 @@ class PmsRepository {
   }
 }
 
-export const pmsRepo = new PmsRepository();
+export function isSupabaseConfigured(): boolean {
+  const url = (process.env.DATABASE_URL || '').trim();
+  return url.startsWith('postgres://') || url.startsWith('postgresql://');
+}
+
+const prismaRepo = isSupabaseConfigured() ? new PrismaPmsRepository() : null;
+const localRepo = new PmsRepository();
+
+export const pmsRepo: PmsRepository | PrismaPmsRepository = prismaRepo ?? localRepo;
+
+export async function ensureDatabaseReady(): Promise<{
+  database: 'supabase-postgresql' | 'local-demo';
+}> {
+  if (prismaRepo) {
+    await prismaRepo.ensureReady();
+    return { database: 'supabase-postgresql' };
+  }
+  await localRepo.getFullSnapshot();
+  return { database: 'local-demo' };
+}

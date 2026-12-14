@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { createServerApp } from './server/src/app.ts';
+import { ensureDatabaseReady } from './server/src/lib/repository.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,6 +40,13 @@ async function startServer() {
 
   app.listen(port, '0.0.0.0', () => {
     console.log(`Chola Grand Residency PMS running on http://0.0.0.0:${port}`);
+    ensureDatabaseReady()
+      .then((res) => {
+        console.log(`Database ready (${res.database}).`);
+      })
+      .catch((err) => {
+        console.error('Database bootstrap failed:', err);
+      });
   });
 }
 

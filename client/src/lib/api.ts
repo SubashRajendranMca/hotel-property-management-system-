@@ -12,7 +12,24 @@ import type {
   UserRole,
 } from '../types/pms';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+function resolveApiBase(): string {
+  const configured = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!configured) return '';
+
+  // Prevent remote deployments (AI Studio / Vercel) from calling a developer's local machine
+  if (typeof window !== 'undefined') {
+    const pageHost = window.location.hostname;
+    const isPageLocal = pageHost === 'localhost' || pageHost === '127.0.0.1';
+    const isTargetLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured);
+    if (!isPageLocal && isTargetLocal) {
+      return '';
+    }
+  }
+
+  return configured;
+}
+
+const API_BASE = resolveApiBase();
 
 // Store JWT strictly in JavaScript memory (never in localStorage or sessionStorage)
 let inMemoryToken: string | null = null;
